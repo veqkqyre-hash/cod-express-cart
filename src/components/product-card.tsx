@@ -155,7 +155,7 @@ export function ProductCard({ p, compact = false }: { p: Product; compact?: bool
           >
             {name}
           </Link>
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+          <div className="@container mt-auto flex items-center gap-1.5">
             <div className="flex flex-col whitespace-nowrap">
               <span className={compact ? "font-display text-base text-[var(--pink-deep)] sm:text-lg" : "font-display text-lg text-[var(--pink-deep)]"}>{formatEur(price)}</span>
               {oldPrice && (
@@ -166,9 +166,10 @@ export function ProductCard({ p, compact = false }: { p: Product; compact?: bool
               type="button"
               disabled={p.stock === 0}
               onClick={handleAdd}
-              className="flex min-h-10 max-w-full items-center justify-center gap-1 rounded-full bg-black px-2 py-2 text-[10px] font-semibold uppercase leading-tight text-white shadow-elev transition hover:bg-[var(--pink-deep)] disabled:opacity-40"
+              className="flex min-h-[28px] min-w-0 items-center justify-center gap-[3px] rounded-full bg-black px-[6px] py-[4px] text-[10px] font-semibold leading-[1.1] text-white transition hover:bg-[var(--pink-deep)] disabled:opacity-40"
             >
-              <ShoppingBag className="h-3.5 w-3.5 shrink-0" /> <span>{tr("addToCart")}</span>
+              <ShoppingBag className="hidden size-[11px] shrink-0 @[190px]:block" />
+              <span className="min-w-0 text-balance">{lang === "sq" ? "Shto në shportë" : tr("addToCart")}</span>
             </button>
           </div>
         </div>
