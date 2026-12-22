@@ -136,24 +136,6 @@ export function ProductCard({ p, compact = false }: { p: Product; compact?: bool
               <Eye className="h-4 w-4" />
             </button>
           </div>
-
-          {/* Add to cart stays inside the photo, even after re-positioning. */}
-          <div
-            style={actionPointStyle(iconPositions.addToCart)}
-            className={compact
-              ? "absolute z-20 w-max max-w-[calc(100%-16px)] -translate-x-1/2 -translate-y-1/2 transition duration-300 md:pointer-events-none md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100"
-              : "absolute z-20 w-max max-w-[calc(100%-16px)] -translate-x-1/2 -translate-y-1/2 transition duration-300 md:pointer-events-none md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100"}
-          >
-            <button
-              disabled={p.stock === 0}
-              onClick={(e) => { e.preventDefault(); handleAdd(); }}
-              className={compact
-                ? "flex min-h-9 max-w-full items-center justify-center gap-1 rounded-full bg-black px-2 py-2 text-[10px] font-semibold uppercase leading-tight tracking-tight text-white shadow-elev transition hover:bg-[var(--pink-deep)] disabled:opacity-40 sm:gap-2 sm:px-3 sm:text-xs"
-                : "flex min-h-9 max-w-full items-center justify-center gap-2 rounded-full bg-black px-4 py-2.5 text-xs font-semibold uppercase text-white shadow-elev transition hover:bg-[var(--pink-deep)] disabled:opacity-40"}
-            >
-              <ShoppingBag className="h-3.5 w-3.5 shrink-0" /> <span>{tr("addToCart")}</span>
-            </button>
-          </div>
         </Link>
 
         {/* Meta */}
@@ -173,11 +155,21 @@ export function ProductCard({ p, compact = false }: { p: Product; compact?: bool
           >
             {name}
           </Link>
-          <div className="mt-auto flex items-baseline gap-2">
-            <span className={compact ? "font-display text-base text-[var(--pink-deep)] sm:text-lg" : "font-display text-lg text-[var(--pink-deep)]"}>{formatEur(price)}</span>
-            {oldPrice && (
-              <span className="text-xs text-muted-foreground line-through">{formatEur(oldPrice)}</span>
-            )}
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col whitespace-nowrap">
+              <span className={compact ? "font-display text-base text-[var(--pink-deep)] sm:text-lg" : "font-display text-lg text-[var(--pink-deep)]"}>{formatEur(price)}</span>
+              {oldPrice && (
+                <span className="text-xs text-muted-foreground line-through">{formatEur(oldPrice)}</span>
+              )}
+            </div>
+            <button
+              type="button"
+              disabled={p.stock === 0}
+              onClick={handleAdd}
+              className="flex min-h-10 max-w-full items-center justify-center gap-1 rounded-full bg-black px-2 py-2 text-[10px] font-semibold uppercase leading-tight text-white shadow-elev transition hover:bg-[var(--pink-deep)] disabled:opacity-40"
+            >
+              <ShoppingBag className="h-3.5 w-3.5 shrink-0" /> <span>{tr("addToCart")}</span>
+            </button>
           </div>
         </div>
       </div>
