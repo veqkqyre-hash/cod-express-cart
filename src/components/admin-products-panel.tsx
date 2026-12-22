@@ -36,11 +36,22 @@ type ProductRow = {
   discount_percent?: number;
 };
 
-export function ProductsPanel() {
+export function ProductsPanel({ searchProductId, onSearchHandled }: {
+  searchProductId: string | null;
+  onSearchHandled: () => void;
+}) {
   const { tr, lang } = useI18n();
   const [editing, setEditing] = useState<ProductRow | "new" | null>(null);
 
   const { data: products, refetch, reorder, saving, isFetching, error } = useAdminOrderedProducts();
+  useEffect(() => {
+    if (!searchProductId || isFetching || (!products && !error)) return;
+    const match = products?.find(p => p.id === searchProductId);
+    if (match) setEditing(match);
+    else if (!error) toast.error(lang === "sq" ? "Produkti nuk u gjet." : "Product not found.");
+    onSearchHandled();
+  }, [searchProductId, products, isFetching, error, lang, onSearchHandled]);
+
   const ids = (products ?? []).map(p => p.id);
 
   const { data: categories } = useQuery({

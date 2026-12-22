@@ -9,7 +9,7 @@ type Props = {
   lang: string;
   sections: Section[];
   canSee: (key: string) => boolean;
-  onSelect: (key: string) => void;
+  onSelect: (key: string, productId?: string) => void;
 };
 
 type Results = {
@@ -89,8 +89,8 @@ export function AdminGlobalSearch({ lang, sections, canSee, onSelect }: Props) {
   const hasResults =
     !!data && (data.products.length > 0 || data.orders.length > 0 || data.customers.length > 0 || data.sections.length > 0);
 
-  function go(key: string) {
-    onSelect(key);
+  function go(key: string, productId?: string) {
+    onSelect(key, productId);
     setOpen(false);
     setQ("");
   }
@@ -140,7 +140,7 @@ export function AdminGlobalSearch({ lang, sections, canSee, onSelect }: Props) {
                 {L("Produktet", "Products")}
               </div>
               {data.products.map((p) => (
-                <button key={p.id} onClick={() => go("products")} className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-neutral-50">
+                <button key={p.id} onClick={() => go("products", p.id)} className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-neutral-50">
                   <Package className="h-4 w-4 shrink-0 text-neutral-400" />
                   <span className="min-w-0">
                     <span className="block truncate">{p.name}</span>

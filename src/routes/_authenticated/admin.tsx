@@ -101,7 +101,12 @@ function Admin() {
   const [currentEmail, setCurrentEmail] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
-  const [nav, setNav] = useState<NavKey>("dashboard");
+  const [nav, setSection] = useState<NavKey>("dashboard");
+  const [searchProductId, setSearchProductId] = useState<string | null>(null);
+  function setNav(key: NavKey, productId?: string) {
+    setSearchProductId(key === "products" ? productId ?? null : null);
+    setSection(key);
+  }
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   async function checkAdmin() {
@@ -283,9 +288,9 @@ function Admin() {
             lang={lang}
             sections={navItems.map((n) => ({ key: n.key, label: n.label }))}
             canSee={(k) => canSee(k as NavKey)}
-            onSelect={(k) => {
+            onSelect={(k, productId) => {
               const key = k as NavKey;
-              if (canSee(key)) setNav(key);
+              if (canSee(key)) setNav(key, productId);
               else toast.error(L("Roli i juaj nuk ka akses.", "Your role has no access."));
             }}
           />
@@ -310,7 +315,7 @@ function Admin() {
               {nav === "orders" && <OrdersView lang={lang} tr={tr} role={role!} />}
               {nav === "sales" && <SalesView lang={lang} />}
               {nav === "stats" && <StatsView lang={lang} />}
-              {nav === "products" && <ProductsPanel />}
+              {nav === "products" && <ProductsPanel searchProductId={searchProductId} onSearchHandled={() => setSearchProductId(null)} />}
               {nav === "inventory" && <InventoryView lang={lang} />}
               {nav === "catalog" && <CatalogPanel />}
               {nav === "customers" && <CustomersPanel />}
