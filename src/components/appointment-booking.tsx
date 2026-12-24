@@ -409,7 +409,7 @@ export function AppointmentBooking({ embedded = false, mode = "all" }: { embedde
                 </option>
               ))}
             </select>
-            {chosen && unavailable(chosen) && <span role="alert">{t[5]}</span>
+            {chosen && unavailable(chosen) && <span role="alert">{t[5]}</span>}
           </label>
           <label className="sm:col-span-2 text-sm font-medium">{w.notes}
             <textarea name="notes" rows={3} maxLength={750} placeholder={w.notesPlaceholder} className={`mt-1.5 ${field}`} />
