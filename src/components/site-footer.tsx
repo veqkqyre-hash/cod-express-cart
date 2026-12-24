@@ -1,3 +1,4 @@
+import { DreameInnerTriangle } from "@/components/dreame-inner-triangle";
 import { Link } from "@tanstack/react-router";
 import { Instagram, Facebook, Youtube, Mail, MapPin, Phone } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -53,8 +54,9 @@ export function SiteFooter() {
                   aria-hidden="true"
                   width={32}
                   height={38}
-                  className="h-[38px] w-8 object-contain brightness-0 invert"
+                  className="col-start-1 row-start-1 h-[38px] w-8 object-contain brightness-0 invert"
                 />
+                <DreameInnerTriangle className="col-start-1 row-start-1 h-[38px] w-8" />
               </span>
               <span className="font-display text-3xl tracking-tight">Dreamè Beauty Cosmetics</span>
             </Link>

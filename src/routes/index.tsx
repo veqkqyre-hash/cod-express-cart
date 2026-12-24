@@ -1,3 +1,4 @@
+import { DreameInnerTriangle } from "@/components/dreame-inner-triangle";
 import { loadSeo } from "@/lib/seo-loader";
 import { applySeoHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -366,6 +367,7 @@ function Newsletter() {
       <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] bg-black px-6 py-9 text-center text-white shadow-elev sm:px-10 sm:py-10 md:px-12 md:py-11">
         <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_50%_0%,var(--pink-deep),transparent_60%)]" />
         <img src="/assets/dreame-symbol.svg" width={32} height={38} alt="" aria-hidden="true" className="pointer-events-none absolute right-5 top-5 h-9 w-8 object-contain brightness-0 invert opacity-75 sm:right-8 sm:top-7" />
+        <DreameInnerTriangle className="absolute right-5 top-5 h-9 w-8 sm:right-8 sm:top-7" />
         <div className="relative mx-auto max-w-xl">
           <Mail className="mx-auto h-7 w-7 text-[var(--pink)]" />
           <h2 className="mt-3 font-display text-3xl leading-tight sm:text-4xl">{tr("newsletterTitle")}</h2>
