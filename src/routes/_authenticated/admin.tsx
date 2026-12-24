@@ -1,3 +1,4 @@
+import { SalonAppointments } from "@/components/salon-appointments";
 // Use the transparent local logo so it also works on static cPanel deployments.
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -83,7 +84,7 @@ const STATUS_COLOR: Record<string, string> = {
 
 type NavKey =
   | "dashboard" | "pos" | "possales" | "posreport" | "shifts" | "sales" | "stats" | "products" | "inventory" | "catalog"
-  | "orders" | "shipping" | "customers" | "marketing" | "homepage" | "blog"
+  | "appointments" | "orders" | "shipping" | "customers" | "marketing" | "homepage" | "blog"
   | "messages" | "pages" | "notifications" | "audit" | "visitors" | "reports" | "settings" | "admins"
   | "reviews" | "newsletter" | "refunds" | "tasks" | "help" | "seo" | "backups";
 
@@ -185,6 +186,7 @@ function Admin() {
     { key: "inventory", label: L("Inventari", "Inventory"), icon: Boxes },
     { key: "catalog", label: L("Katalogu", "Catalog"), icon: Tag },
     { key: "orders", label: L("Porositë", "Orders"), icon: ShoppingCart },
+    { key: "appointments", label: L("Terminet", "Appointments"), icon: CalendarDays },
     { key: "notifications", label: L("Njoftimet", "Notifications"), icon: Bell },
     { key: "shipping", label: L("Transporti", "Shipping"), icon: Truck },
     { key: "customers", label: L("Klientët", "Customers"), icon: Users },
@@ -215,7 +217,7 @@ function Admin() {
   // Grupimi i menusë: ARKA lart, pjesa tjetër e adminit poshtë sipas seksioneve
   const navGroups: { title: string; keys: NavKey[] }[] = [
     { title: L("ARKA / DYQANI", "REGISTER / STORE"), keys: ["pos", "possales", "posreport", "refunds", "shifts"] },
-    { title: L("SHITJET ONLINE", "ONLINE SALES"), keys: ["dashboard", "orders", "sales", "stats", "notifications"] },
+    { title: L("SHITJET ONLINE", "ONLINE SALES"), keys: ["dashboard", "orders", "appointments", "sales", "stats", "notifications"] },
     { title: L("KATALOGU", "CATALOG"), keys: ["products", "inventory", "catalog", "shipping"] },
     { title: L("KLIENTËT & MARKETINGU", "CUSTOMERS & MARKETING"), keys: ["customers", "marketing", "newsletter", "reviews", "messages"] },
     { title: L("PËRMBAJTJA", "CONTENT"), keys: ["homepage", "blog", "pages", "seo"] },
@@ -312,6 +314,7 @@ function Admin() {
           {canSee(nav) && (
             <>
               {nav === "dashboard" && <Dashboard lang={lang} onNav={(k) => { if (canSee(k)) { setNav(k); } else { toast.error(L("Roli i juaj nuk ka akses.", "Your role has no access.")); } }} />}
+              {nav === "appointments" && role === "admin" && <SalonAppointments />}
               {nav === "orders" && <OrdersView lang={lang} tr={tr} role={role!} />}
               {nav === "sales" && <SalesView lang={lang} />}
               {nav === "stats" && <StatsView lang={lang} />}
