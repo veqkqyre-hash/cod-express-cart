@@ -1,7 +1,13 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { CalendarDays, Clock3, MessageCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { whatsappLink } from "@/lib/business-whatsapp";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { format, parseISO } from "date-fns";
+import { sq, de, fr, enGB } from "date-fns/locale";
+
+const calendarLocales = { sq, de, fr, en: enGB };
 
 const WORDS = {
   sq: {
@@ -210,6 +216,20 @@ export function AppointmentBooking({ embedded = false, mode = "all" }: { embedde
     : mode === "pedicure" ? PEDICURE_SERVICES : SERVICES;
   const [warning, setWarning] = useState("");
 
+  const [desktop, setDesktop] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [preferredDate, setPreferredDate] = useState("");
+  useEffect(() => {
+    const media = window.matchMedia("(pointer: fine), (min-width: 1024px)");
+    const update = () => {
+      setDesktop(media.matches);
+      if (!media.matches) setCalendarOpen(false);
+    };
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -220,6 +240,7 @@ export function AppointmentBooking({ embedded = false, mode = "all" }: { embedde
     const time = String(form.get("time") || "");
     const notes = String(form.get("notes") || "").trim();
     const service = availableServices.find(item => item.id === serviceId);
+    if (!date && desktop) { setCalendarOpen(true); return; }
     if (!service || !name || !phone || !date || !time) return;
     if (date < todayLocal()) { setWarning(w.invalidDate); return; }
     setWarning("");
@@ -278,10 +299,44 @@ export function AppointmentBooking({ embedded = false, mode = "all" }: { embedde
           <label className="text-sm font-medium">{w.phone} *
             <input required name="phone" type="tel" autoComplete="tel" maxLength={30} className={`mt-1.5 ${field}`} />
           </label>
-          <label className="text-sm font-medium">{w.date} *
-            <span className="mt-1.5 flex items-center gap-2 text-muted-foreground"><CalendarDays className="h-4 w-4" /></span>
-            <input required name="date" type="date" min={todayLocal()} className={`mt-1.5 ${field}`} />
-          </label>
+          {desktop ? (
+            <div className="min-w-0 text-sm font-medium">
+              <label htmlFor="appointment-date" className="block cursor-pointer">
+                {w.date} *
+              </label>
+              <input type="hidden" name="date" value={preferredDate} />
+              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                <PopoverTrigger asChild>
+                  <button id="appointment-date" type="button"
+                    aria-label={`${w.date}: ${preferredDate ? format(parseISO(preferredDate), "dd.MM.yyyy") : "dd.mm.yyyy"}`}
+                    className={`mt-[28px] flex cursor-pointer items-center justify-between gap-2 ${field}`}>
+                    {preferredDate ? format(parseISO(preferredDate), "dd.MM.yyyy") : "dd.mm.yyyy"}
+                    <CalendarDays aria-hidden className="size-5 text-[var(--pink-deep)]" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="start" collisionPadding={8} aria-label={w.date}
+                  onEscapeKeyDown={(event) => event.stopPropagation()}
+                  className="z-[150] max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto p-0">
+                  <Calendar mode="single" required autoFocus locale={calendarLocales[lang]}
+                    selected={preferredDate ? parseISO(preferredDate) : undefined}
+                    defaultMonth={preferredDate ? parseISO(preferredDate) : undefined}
+                    disabled={{ before: parseISO(todayLocal()) }}
+                    onSelect={(day) => {
+                      setPreferredDate(format(day, "yyyy-MM-dd"));
+                      setWarning("");
+                      setCalendarOpen(false);
+                    }}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+          ) : (
+            <label className="text-sm font-medium">{w.date} *
+              <span className="mt-1.5 flex items-center gap-2 text-muted-foreground"><CalendarDays className="h-4 w-4" /></span>
+              <input required name="date" type="date" min={todayLocal()} value={preferredDate}
+                onChange={(e) => setPreferredDate(e.target.value)} className={`mt-1.5 ${field}`} />
+            </label>
+          )}
           <label className="text-sm font-medium">{w.time} *
             <span className="mt-1.5 flex items-center gap-2 text-muted-foreground"><Clock3 className="h-4 w-4" /></span>
             <select required name="time" defaultValue="" className={`mt-1.5 ${field}`}>
