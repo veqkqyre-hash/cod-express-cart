@@ -92,7 +92,10 @@ export function SiteHeader() {
           {/* Logo */}
           <Link to="/" className="flex min-w-0 shrink items-center gap-1.5 sm:gap-2.5 lg:shrink-0" aria-label="Dreame Beauty Cosmetics">
             <span className="grid h-8 w-8 shrink-0 place-items-center sm:h-10 sm:w-10 md:h-11 md:w-11">
-              <img src="/assets/dreame-symbol.svg" alt="" aria-hidden="true" className="h-7 w-7 object-contain brightness-0 invert sm:h-9 sm:w-9 md:h-10 md:w-10" />
+              <img src="/assets/dreame-symbol.svg" alt="" aria-hidden="true" className="col-start-1 row-start-1 h-7 w-7 object-contain brightness-0 invert sm:h-9 sm:w-9 md:h-10 md:w-10" />
+              <svg aria-hidden="true" viewBox="-5 -5 336 392" className="pointer-events-none col-start-1 row-start-1 h-7 w-7 fill-white sm:h-9 sm:w-9 md:h-10 md:w-10">
+                <path fillRule="evenodd" d="M52 83 L218 189 L50 295 Z M59 97 L204 187 L60 280 Z" />
+              </svg>
             </span>
             <span className="flex min-w-0 flex-col font-display text-[14px] font-semibold leading-[1.05] tracking-tight min-[440px]:inline min-[440px]:text-lg sm:text-xl md:text-2xl"><span>Dreamè</span><span className="whitespace-nowrap text-[11px] min-[440px]:text-[inherit]"> Beauty Cosmetics</span></span>
           </Link>
