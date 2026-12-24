@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { salon } from "@/lib/salon";
 import { useEffect, useState, type FormEvent } from "react";
 import { CalendarDays, Clock3, MessageCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -19,7 +21,7 @@ const WORDS = {
     date: "Data e preferuar", time: "Ora e preferuar", notes: "Shënime (opsionale)",
     notesPlaceholder: "P.sh. lloji i trajtimit, pyetje ose kërkesa të veçanta",
     send: "Dërgo kërkesën në WhatsApp",
-    note: "Orët janë sipas Kosovës dhe janë vetëm preferencë, jo disponueshmëri e konfirmuar. Në WhatsApp duhet ta shtypësh Dërgo.",
+    note: "Ora sipas Kosovës bllokohet me këtë klikim. Shtyp Dërgo në WhatsApp dhe prit konfirmimin.",
     invalidDate: "Zgjedh një datë të ardhshme.",
   },
   en: {
@@ -31,7 +33,7 @@ const WORDS = {
     date: "Preferred date", time: "Preferred time", notes: "Notes (optional)",
     notesPlaceholder: "For example, treatment type or special requests",
     send: "Send request via WhatsApp",
-    note: "Times are Kosovo local time and are preferences only, not confirmed availability. Press Send in WhatsApp.",
+    note: "Clicking holds the time (Kosovo local time). Press Send in WhatsApp.",
     invalidDate: "Choose a future date.",
   },
   de: {
@@ -43,7 +45,7 @@ const WORDS = {
     date: "Wunschdatum", time: "Wunschzeit", notes: "Anmerkungen (optional)",
     notesPlaceholder: "Zum Beispiel Behandlungswunsch oder Fragen",
     send: "Anfrage per WhatsApp senden",
-    note: "Zeiten sind Ortszeit Kosovo und nur Wunschzeiten, keine bestätigte Verfügbarkeit. In WhatsApp auf Senden drücken.",
+    note: "Beim Klicken wird die Uhrzeit (Kosovo) reserviert. In WhatsApp auf Senden drücken.",
     invalidDate: "Bitte wählen Sie ein zukünftiges Datum.",
   },
   fr: {
@@ -55,7 +57,7 @@ const WORDS = {
     date: "Date souhaitée", time: "Heure souhaitée", notes: "Remarques (facultatif)",
     notesPlaceholder: "Par exemple, type de soin ou questions",
     send: "Envoyer via WhatsApp",
-    note: "Les heures sont celles du Kosovo et restent des préférences, non des disponibilités confirmées. Appuyez sur Envoyer dans WhatsApp.",
+    note: "Le clic bloque le créneau (heure du Kosovo). Appuyez sur Envoyer dans WhatsApp.",
     invalidDate: "Choisissez une date à venir.",
   },
 } as const;
@@ -170,7 +172,7 @@ const OTHER_SERVICES = [
   { id: "other", sq: "Shërbim tjetër (shkruaj te shënimet)", en: "Other service (describe in notes)", de: "Andere Behandlung (in Anmerkungen beschreiben)", fr: "Autre soin (précisez en remarques)" },
 ] as const;
 
-const SERVICES = [...MANICURE_SERVICES, ...PEDICURE_SERVICES, ...OTHER_SERVICES];
+export const SERVICES = [...MANICURE_SERVICES, ...PEDICURE_SERVICES, ...OTHER_SERVICES];
 export type AppointmentMode = "all" | "manicure" | "pedicure";
 const BOOKING_MODE_WORDS = {
   sq: {
@@ -202,11 +204,18 @@ const TIMES = Array.from({ length: 21 }, (_, i) => {
   return `${String(h).padStart(2, "0")}:${i % 2 === 0 ? "00" : "30"}`;
 });
 
-function todayLocal() {
+const slotText = {
+  sq: ["E zënë", "Ka kaluar", "Zgjidh datën", "Po kontrolloj oraret…", "Provo përsëri", "Ora nuk është më e lirë. Zgjidh një orë tjetër.", "Ora u bllokua. Vazhdo në WhatsApp për konfirmim.", "Hap WhatsApp"],
+  en: ["Booked", "Past", "Select a date", "Checking times…", "Try again", "Time unavailable. Choose another time.", "Time held. Continue in WhatsApp to confirm.", "Open WhatsApp"],
+  de: ["Belegt", "Vergangen", "Datum wählen", "Prüfung…", "Erneut versuchen", "Zeit nicht verfügbar. Bitte neu wählen.", "Zeit reserviert. Weiter zu WhatsApp zur Bestätigung.", "WhatsApp öffnen"],
+  fr: ["Occupé", "Passé", "Choisissez la date", "Vérification…", "Réessayer", "Créneau indisponible. Choisissez une autre heure.", "Créneau réservé. Continuez sur WhatsApp pour confirmer.", "Ouvrir WhatsApp"],
+};
+function kosovoNow() {
   const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 10);
+  const timeZone = "Europe/Belgrade";
+  return { day: now.toLocaleDateString("sv-SE", { timeZone }), time: now.toLocaleTimeString("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" }) };
 }
+function todayLocal() { return kosovoNow().day; }
 
 export function AppointmentBooking({ embedded = false, mode = "all" }: { embedded?: boolean; mode?: AppointmentMode }) {
   const { lang } = useI18n();
@@ -230,8 +239,33 @@ export function AppointmentBooking({ embedded = false, mode = "all" }: { embedde
     return () => media.removeEventListener("change", update);
   }, []);
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  const t = slotText[lang];
+  const [sending, setSending] = useState(false);
+  const [savedLink, setSavedLink] = useState("");
+  const [chosen, setChosen] = useState("");
+  const busy = useQuery({
+    queryKey: ["salon-busy", preferredDate],
+    enabled: !!preferredDate && !savedLink,
+    refetchInterval: 15000,
+    retry: 1,
+    queryFn: async () => {
+      const { data, error } = await salon.rpc("salon_busy", { p_day: preferredDate });
+      if (error || !Array.isArray(data)) throw error ?? new Error("No availability");
+      return data as string[];
+    },
+  });
+  const now = kosovoNow();
+  const past = (time: string) => preferredDate < now.day || (preferredDate === now.day && time <= now.time);
+  const unavailable = (time: string) => past(time) || busy.data?.includes(time);
+  function changeDay(day: string) {
+    setPreferredDate(day);
+    setChosen("");
+    setWarning("");
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sending || savedLink || !busy.data || busy.isError) return;
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") || "").trim();
     const phone = String(form.get("phone") || "").trim();
@@ -244,8 +278,19 @@ export function AppointmentBooking({ embedded = false, mode = "all" }: { embedde
     if (!service || !name || !phone || !date || !time) return;
     if (date < todayLocal()) { setWarning(w.invalidDate); return; }
     setWarning("");
-    const message = [
+    setSending(true);
+    try {
+      const { data: code, error } = await salon.rpc("salon_book", { p_day: date, p_slot: time, p_service: serviceId });
+      if (error) throw error;
+      if (!code) {
+        setChosen("");
+        setWarning(t[5]);
+        void busy.refetch();
+        return;
+      }
+      const message = [
       "DREAMÈ Beauty Cosmetics — KËRKESË PËR TERMIN",
+      `Kodi: ${String(code).slice(0, 8)}`,
       `Emri: ${name}`,
       `Telefoni: ${phone}`,
       `Shërbimi: ${service.sq}`,
@@ -254,7 +299,15 @@ export function AppointmentBooking({ embedded = false, mode = "all" }: { embedde
       notes ? `Shënime: ${notes}` : "",
       "Ju lutem më konfirmoni nëse termini është i lirë.",
     ].filter(Boolean).join("\n");
-    window.open(whatsappLink(message), "_blank", "noopener,noreferrer");
+      const link = whatsappLink(message);
+      setSavedLink(link);
+      window.open(link, "_blank", "noopener,noreferrer");
+    } catch {
+      setWarning(t[4]);
+      void busy.refetch();
+    } finally {
+      setSending(false);
+    }
   }
 
   const field = "w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pink-deep)]";
@@ -266,6 +319,12 @@ export function AppointmentBooking({ embedded = false, mode = "all" }: { embedde
           <h2 className="mt-2 font-display text-3xl sm:text-4xl">{heading.title}</h2>
           <p className="mt-3 text-sm text-muted-foreground">{w.intro}</p>
         </div>
+        {savedLink ? (
+          <div role="status" className="mt-6 space-y-3">
+            <p>{t[6]}</p>
+            <a className="inline-block rounded-full bg-[var(--pink-deep)] px-5 py-3 text-white" href={savedLink} target="_blank" rel="noopener noreferrer">{t[7]}</a>
+          </div>
+        ) : (
         <form className="mt-7 grid gap-4 sm:grid-cols-2" onSubmit={onSubmit}>
           <label className="sm:col-span-2 text-sm font-medium">{w.service} *
             <select required name="service" defaultValue="" className={`mt-1.5 ${field}`}>
@@ -322,7 +381,7 @@ export function AppointmentBooking({ embedded = false, mode = "all" }: { embedde
                     defaultMonth={preferredDate ? parseISO(preferredDate) : undefined}
                     disabled={{ before: parseISO(todayLocal()) }}
                     onSelect={(day) => {
-                      setPreferredDate(format(day, "yyyy-MM-dd"));
+                      changeDay(format(day, "yyyy-MM-dd"));
                       setWarning("");
                       setCalendarOpen(false);
                     }}
@@ -334,27 +393,36 @@ export function AppointmentBooking({ embedded = false, mode = "all" }: { embedde
             <label className="text-sm font-medium">{w.date} *
               <span className="mt-1.5 flex items-center gap-2 text-muted-foreground"><CalendarDays className="h-4 w-4" /></span>
               <input required name="date" type="date" min={todayLocal()} value={preferredDate}
-                onChange={(e) => setPreferredDate(e.target.value)} className={`mt-1.5 ${field}`} />
+                onChange={(e) => changeDay(e.target.value)} className={`mt-1.5 ${field}`} />
             </label>
           )}
           <label className="text-sm font-medium">{w.time} *
             <span className="mt-1.5 flex items-center gap-2 text-muted-foreground"><Clock3 className="h-4 w-4" /></span>
-            <select required name="time" defaultValue="" className={`mt-1.5 ${field}`}>
-              <option value="" disabled>--:--</option>
-              {TIMES.map(time => <option key={time} value={time}>{time}</option>)}
+            <select required name="time" value={chosen && !unavailable(chosen) ? chosen : ""}
+              disabled={!busy.data || busy.isError || sending}
+              onChange={(e) => { setChosen(e.target.value); setWarning(""); }}
+              className={`mt-1.5 ${field}`}>
+              <option value="" disabled>{!preferredDate ? t[2] : busy.isLoading ? t[3] : "--:--"}</option>
+              {TIMES.map(time => (
+                <option key={time} value={time} disabled={unavailable(time)}>
+                  {time}{past(time) ? " — " + t[1] : busy.data?.includes(time) ? " — " + t[0] : ""}
+                </option>
+              ))}
             </select>
+            {chosen && unavailable(chosen) && <span role="alert">{t[5]}</span>
           </label>
           <label className="sm:col-span-2 text-sm font-medium">{w.notes}
             <textarea name="notes" rows={3} maxLength={750} placeholder={w.notesPlaceholder} className={`mt-1.5 ${field}`} />
           </label>
+          {busy.isError && <button type="button" className="underline" onClick={() => void busy.refetch()}>{t[4]}</button>}
           {warning && <p role="alert" className="sm:col-span-2 text-sm text-red-600">{warning}</p>}
           <div className="sm:col-span-2 flex flex-col items-start gap-3">
-            <button type="submit" className="inline-flex items-center gap-2 rounded-full bg-[var(--pink-deep)] px-6 py-3 text-sm font-semibold text-white hover:opacity-90">
+            <button type="submit" disabled={sending || !busy.data || busy.isError || !chosen || unavailable(chosen)} className="inline-flex items-center gap-2 rounded-full bg-[var(--pink-deep)] px-6 py-3 text-sm font-semibold text-white hover:opacity-90">
               <MessageCircle className="h-4 w-4" /> {w.send}
             </button>
             <p className="text-xs text-muted-foreground">{w.note}</p>
           </div>
-        </form>
+        </form>)}
       </div>
     </section>
   );
